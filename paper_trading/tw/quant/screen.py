@@ -122,7 +122,11 @@ def main():
                     disp.setdefault(r["Code"].strip(), f"處置至{end[4:]}")
     except FileNotFoundError:
         gaps.append("openapi punish missing")
-    chg = {r["Code"].strip() for r in json.load(open(os.path.join(RAW, f"twt85u_{TARGET}.json")))}
+    try:
+        chg = {r["Code"].strip() for r in json.load(open(os.path.join(RAW, f"twt85u_{TARGET}.json")))}
+    except Exception:  # OpenAPI 常被斷線；缺檔時不中斷，下單前 dq_check 仍會即時檢查變更交易名單
+        chg = set()
+        gaps.append("TWT85U (change-trading list) missing")
     notice = {r[1].strip(): r[4] for r in json.load(open(os.path.join(RAW, f"notice_{TARGET}.json")))["data"]}
     try:
         notetrans = {r["Code"].strip() for r in json.load(open(os.path.join(RAW, f"notetrans_{TARGET}.json")))}
