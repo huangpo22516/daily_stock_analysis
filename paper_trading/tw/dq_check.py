@@ -218,6 +218,21 @@ def main():
             warn(f"{tag} 缺少事前機率 prob")
         L, s, t = o.get("limit"), o.get("stop"), o.get("target")
         lc = last_close.get(o["code"])
+        if o.get("strategy") == "核心ETF":  # 核心：只檢查 ETF、升降單位、價格範圍、總核心水位 ≤ 50%
+            if not E.is_etf(o["code"]):
+                err(f"{tag} 核心ETF 只能買 ETF")
+            if L and not valid_tick(o["code"], L):
+                err(f"{tag} 限價 {L} 不符升降單位")
+            if L and lc and not (lc * 0.9 <= L <= lc * 1.1):
+                err(f"{tag} 限價 {L} 超出前收 {lc} 的 ±10%")
+            core_now = sum(p.get("last_close", p["avg_cost"]) * p["shares"] for p in led["positions"].values()
+                           if p.get("strategy") == "核心ETF")
+            core_new = sum((x.get("limit") or lc or 0) * x["shares"] for x in pend
+                           if x["side"] == "BUY" and x.get("strategy") == "核心ETF")
+            if core_now + core_new > equity * 0.50:
+                err(f"{tag} 核心水位 {(core_now + core_new) / equity:.0%} 超過 50%")
+            print(f"OK  {tag} 核心ETF｜核心水位（含本單）{(core_now + core_new) / equity:.1%}")
+            continue
         if L is None:
             warn(f"{tag} 市價單，無法檢查報酬/風險")
             continue
