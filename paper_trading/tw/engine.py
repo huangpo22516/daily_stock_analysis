@@ -531,6 +531,15 @@ def cmd_shadow(a):
     print(f"影子 {a.code} 進場 {a.entry} 停損 {a.stop} 目標 {a.target} [{a.strategy}]")
 
 
+_IX_CACHE: dict = {}
+
+
+def _ix(d):
+    if d not in _IX_CACHE:
+        _IX_CACHE[d] = index_close(d)
+    return _IX_CACHE[d]
+
+
 def _settle_shadow(led, d, log):
     """影子撮合與實單零股規則一致（最低需 <= 進場價 × (1 - 滑價) 才算成交）。
     - ref_open：第一個有效交易日的開盤價，用來計算「沒成交的機會成本」（若當天開盤就買，到期時的報酬）。
@@ -542,14 +551,19 @@ def _settle_shadow(led, d, log):
         if not k:
             continue
         s_.setdefault("ref_open", k["open"])
+        if "idx_ref" not in s_:  # 第一個有效交易日的加權收盤，用來算對大盤超額（2026-12-04 新增）
+            s_["idx_ref"] = _ix(d)
         expiring = bool(s_.get("expire")) and d >= s_["expire"]
         if s_["status"] == "WAIT":
             if locked(k) == "UP" or k["low"] > s_["entry"] * (1 - SLIPPAGE):
                 if expiring:
                     s_.update(status="EXPIRED", closed=d, missed_ret=round(k["close"] / s_["ref_open"] - 1, 4))
+                    ix0, ix1 = s_.get("idx_ref"), _ix(d)
+                    if ix0 and ix1:
+                        s_["missed_excess"] = round(s_["missed_ret"] - (ix1 / ix0 - 1), 4)
                     log.append(f"影子 {s_['code']} [{s_['strategy']}] 到期未成交，若開盤買進報酬 {s_['missed_ret']:+.2%}")
                 continue
-            s_.update(status="OPEN", fill=min(k["open"], s_["entry"]), filled=d)
+            s_.update(status="OPEN", fill=min(k["open"], s_["entry"]), filled=d, idx_fill=_ix(d))
         if s_["status"] == "OPEN":
             if k["low"] <= s_["stop"]:
                 s_.update(status="LOSS", exit=s_["stop"], closed=d)
@@ -559,6 +573,9 @@ def _settle_shadow(led, d, log):
                 s_.update(status="EXPIRED", exit=k["close"], closed=d)
             if s_["status"] in ("WIN", "LOSS") or (s_["status"] == "EXPIRED" and "exit" in s_):
                 s_["r"] = round((s_["exit"] - s_["fill"]) / (s_["fill"] - s_["stop"]), 2)
+                ix0, ix1 = s_.get("idx_fill"), _ix(d)
+                if ix0 and ix1:  # 扣來回成本後對加權的超額
+                    s_["excess"] = round(s_["exit"] / s_["fill"] - 1 - (ix1 / ix0 - 1) - 0.00585, 4)
                 log.append(f"影子 {s_['code']} [{s_['strategy']}] {s_['status']} R={s_['r']}")
 
 
@@ -602,6 +619,13 @@ def cmd_stats(a):
     if pz:
         bz = sum((p - o) ** 2 for p, o in pz) / len(pz)
         print(f"零漂移基準 p0 的 Brier（影子）：{bz:.3f}；主控需低於此值才算有判斷力")
+    ex = [x["excess"] for x in led.get("shadow", []) if "excess" in x] + \
+         [x["missed_excess"] for x in led.get("shadow", []) if "missed_excess" in x]
+    if ex:
+        print(f"影子『全部點子』扣成本對加權超額：{len(ex)} 筆，平均 {sum(ex) / len(ex):+.2%}（自我審視警報用這個，不只看沒成交的）")
+    auto = [x["excess"] for x in led.get("shadow", []) if x.get("strategy") == "量化前三" and "excess" in x]
+    if auto:
+        print(f"量化前三機械影子：{len(auto)} 筆，平均超額 {sum(auto) / len(auto):+.2%}（滿 20 筆且 > 0 才開衛星實單）")
     miss = [x for x in led.get("shadow", []) if x["status"] == "EXPIRED" and "missed_ret" in x]
     if miss:
         print(f"未成交到期影子 {len(miss)} 筆：若開盤即買，平均報酬 {sum(x['missed_ret'] for x in miss) / len(miss):+.2%}"
