@@ -9,9 +9,9 @@
      報酬/風險 ≥ 1.5、目標報酬 ≥ 5 倍來回成本、單檔 ≤ 20%（ETF 40%）、單筆風險 ≤ 1.5%、
      必填 strategy/note/invalid/prob、事前機率推得的期望值（扣成本）> 0
   5. 籌碼乾淨度（免費替代指標，代替券商分點資料；2026-11-27 起）：
-     a. 融資餘額 5 日增幅 > 20%（散戶追價）
+     a. 融資餘額 5 日增幅 > 20% 且增量 ≥ 20 日均量 5%（散戶追價，排除低基期）
      b. 當沖量占成交量 > 50%（隔日沖/短線主力）
-     c. 量能 > 20 日均量 3 倍且單日漲跌 > 5%（爆量異動，需查有無消息）
+     c. 量能 > 20 日均量 3 倍且為偏空型態（跌 > 5%，或漲 > 5% 但收在當日區間下方 40%）
      d. 集保千張大戶比例週減 ≥ 1 個百分點 且 總人數週增 ≥ 5%（大戶出、散戶進；需 tdcc_snapshot.py 累積兩週）
      買進委託命中 2 項以上 = ERROR；1 項 = WARN（報告裡要說明為何仍可買）
 有 ERROR 時 exit code = 1。
@@ -126,8 +126,12 @@ def chip_flags(code: str, before: str) -> list[str]:
     last, prev = px[-1], px[-2]
     vol20 = sum(r["Trading_Volume"] for r in px[-21:-1]) / 20
     ret = last["close"] / prev["close"] - 1
-    if last["Trading_Volume"] > 3 * vol20 and abs(ret) > 0.05:
-        flags.append(f"爆量異動（量 {last['Trading_Volume'] / vol20:.1f} 倍、{ret:+.1%}）")
+    # 2026-12-07 修正（外部審查）：爆量只在「偏空型態」才算警訊——爆量長黑，或爆量上漲但收在當日區間下方 40%（長上影）。
+    # 整理區間後的爆量長紅可能是突破，不再一律排除。
+    rng = (last["max"] - last["min"]) or 1e-9
+    pos = (last["close"] - last["min"]) / rng
+    if last["Trading_Volume"] > 3 * vol20 and (ret < -0.05 or (ret > 0.05 and pos < 0.4)):
+        flags.append(f"爆量偏空型態（量 {last['Trading_Volume'] / vol20:.1f} 倍、{ret:+.1%}、收在區間 {pos:.0%}）")
     # 當沖資料常晚一天更新（最新日為 0），取最近兩個交易日中有資料的一天
     dt = {r["date"]: r["Volume"] for r in _fm("TaiwanStockDayTrading", code, start, end) if r.get("Volume")}
     for r in (px[-1], px[-2]):
@@ -138,8 +142,10 @@ def chip_flags(code: str, before: str) -> list[str]:
     mg = _fm("TaiwanStockMarginPurchaseShortSale", code, start, end)
     if len(mg) >= 6 and mg[-6]["MarginPurchaseTodayBalance"] > 0:
         g = mg[-1]["MarginPurchaseTodayBalance"] / mg[-6]["MarginPurchaseTodayBalance"] - 1
-        if g > 0.20:
-            flags.append(f"融資 5 日 +{g:.0%}")
+        add_sh = (mg[-1]["MarginPurchaseTodayBalance"] - mg[-6]["MarginPurchaseTodayBalance"]) * 1000
+        # 2026-12-07 修正：避免低基期假警報，增幅還要達 20 日均量的 5% 以上
+        if g > 0.20 and add_sh > 0.05 * vol20:
+            flags.append(f"融資 5 日 +{g:.0%}（增 {add_sh / vol20:.0%} 日均量）")
     t = _tdcc_change(code)
     if t:
         flags.append(t)

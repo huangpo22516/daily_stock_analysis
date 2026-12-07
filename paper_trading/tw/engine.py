@@ -609,6 +609,21 @@ def cmd_stats(a):
             by.setdefault(x["strategy"], []).append(x["r"])
         for k, rs in by.items():
             print(f"  {k}: {len(rs)} 筆, 平均 R {sum(rs) / len(rs):+.2f}, 勝率 {sum(r > 0 for r in rs) / len(rs) * 100:.0f}%")
+    # 期望值類指標（2026-12-07 外部審查建議）：勝率、平均賺賠、期望值、獲利因子；實單與影子分開
+    def _exp(rs, label):
+        if not rs:
+            return
+        w = [r for r in rs if r > 0]; l = [r for r in rs if r <= 0]
+        pf = (sum(w) / -sum(l)) if l and sum(l) < 0 else float("inf")
+        print(f"{label}：{len(rs)} 筆｜勝率 {len(w) / len(rs):.0%}｜平均賺 {sum(w) / len(w) if w else 0:+.2f}R｜"
+              f"平均賠 {sum(l) / len(l) if l else 0:+.2f}R｜期望值 {sum(rs) / len(rs):+.2f}R｜獲利因子 {pf:.2f}")
+    _exp([x["r"] for x in led.get("shadow", []) if "r" in x], "\n影子期望值")
+    eqs = [e["equity"] for e in led["equity"]]
+    if eqs:
+        peak, mdd = eqs[0], 0.0
+        for v in eqs:
+            peak = max(peak, v); mdd = min(mdd, v / peak - 1)
+        print(f"淨值最大回撤 {mdd:.2%}（起點 {led['initial_cash']:,.0f}）")
     pr = [(t["prob"], 1 if t["pnl"] > 0 else 0) for t in led["trades"] if t["side"] == "SELL" and t.get("prob") is not None]
     pr += [(x["prob"], 1 if x["status"] == "WIN" else 0) for x in sh if x.get("prob") is not None]
     if pr:
