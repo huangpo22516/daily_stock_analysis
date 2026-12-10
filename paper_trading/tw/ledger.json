@@ -15,7 +15,7 @@
       "invalid": "收盤跌破 20 日線且外資 5 日淨賣（Regime 降回 Risk-off），或加權跌破 38,195",
       "prob": null,
       "init_stop": null,
-      "last_close": 203.1
+      "last_close": 205.64999389648438
     }
   },
   "orders": [
@@ -322,6 +322,14 @@
       "equity": 97967,
       "taiex": 38633.29,
       "bench_adj": 0.984888
+    },
+    {
+      "date": "2026-12-10",
+      "cash": 77251,
+      "market_value": 20976,
+      "equity": 98227,
+      "taiex": 38880.12,
+      "bench_adj": 0.986219
     }
   ],
   "next_id": 12,
