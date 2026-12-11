@@ -510,7 +510,8 @@
       "status": "WAIT",
       "expire": "2026-12-18",
       "ref_open": 243.0,
-      "idx_ref": 38886.28
+      "idx_ref": 42262.38,
+      "idx_ref_date": "2026-12-02"
     },
     {
       "date": "2026-12-07",
@@ -524,10 +525,11 @@
       "status": "OPEN",
       "expire": "2027-01-04",
       "ref_open": 255.0,
-      "idx_ref": 38886.28,
+      "idx_ref": 40456.67,
       "fill": 255.0,
       "filled": "2026-12-07",
-      "idx_fill": 38886.28
+      "idx_fill": 40456.67,
+      "idx_ref_date": "2026-12-07"
     },
     {
       "date": "2026-12-07",
@@ -541,10 +543,11 @@
       "status": "OPEN",
       "expire": "2027-01-04",
       "ref_open": 266.5,
-      "idx_ref": 38886.28,
+      "idx_ref": 40456.67,
       "fill": 266.5,
       "filled": "2026-12-07",
-      "idx_fill": 38886.28
+      "idx_fill": 40456.67,
+      "idx_ref_date": "2026-12-07"
     },
     {
       "date": "2026-12-07",
@@ -557,11 +560,12 @@
       "prob": 0.38,
       "status": "OPEN",
       "expire": "2027-01-04",
-      "ref_open": 61.4,
-      "idx_ref": 38886.28,
+      "ref_open": 61.400001525878906,
+      "idx_ref": 40456.67,
       "fill": 61.4,
       "filled": "2026-12-07",
-      "idx_fill": 38886.28
+      "idx_fill": 40456.67,
+      "idx_ref_date": "2026-12-07"
     },
     {
       "date": "2026-12-08",
@@ -575,10 +579,11 @@
       "status": "OPEN",
       "expire": "2027-01-05",
       "ref_open": 167.5,
-      "idx_ref": 38976.81,
+      "idx_ref": 38663.35,
       "fill": 167.5,
       "filled": "2026-12-08",
-      "idx_fill": 38976.81
+      "idx_fill": 38663.35,
+      "idx_ref_date": "2026-12-08"
     },
     {
       "date": "2026-12-09",
@@ -592,10 +597,11 @@
       "status": "OPEN",
       "expire": "2027-01-06",
       "ref_open": 397.0,
-      "idx_ref": 38633.29,
+      "idx_ref": 38756.66,
       "fill": 397.0,
       "filled": "2026-12-09",
-      "idx_fill": 38633.29
+      "idx_fill": 38756.66,
+      "idx_ref_date": "2026-12-09"
     },
     {
       "date": "2026-12-09",
@@ -609,10 +615,11 @@
       "status": "OPEN",
       "expire": "2027-01-06",
       "ref_open": 668.0,
-      "idx_ref": 38633.29,
+      "idx_ref": 38756.66,
       "fill": 668.0,
       "filled": "2026-12-09",
-      "idx_fill": 38633.29
+      "idx_fill": 38756.66,
+      "idx_ref_date": "2026-12-09"
     }
   ]
 }

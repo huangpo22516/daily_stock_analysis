@@ -184,6 +184,19 @@ def index_close(d: str) -> float | None:
     return None
 
 
+def index_open(d: str) -> float | None:
+    """加權指數開盤（影子在開盤成交時，用來和個股開盤價對齊計算超額）。"""
+    try:
+        import yfinance as yf
+        h = yf.Ticker("^TWII").history(start=d, period="5d")
+        h = h[h.index.strftime("%Y-%m-%d") == d]
+        if len(h):
+            return round(float(h["Open"].iloc[0]), 2)
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
 # ---------------------------------------------------------------- commands
 def cmd_init(a):
     if LEDGER.exists() and not a.force:
@@ -540,6 +553,15 @@ def _ix(d):
     return _IX_CACHE[d]
 
 
+_IXO_CACHE: dict = {}
+
+
+def _ixo(d):
+    if d not in _IXO_CACHE:
+        _IXO_CACHE[d] = index_open(d)
+    return _IXO_CACHE[d]
+
+
 def _settle_shadow(led, d, log):
     """影子撮合與實單零股規則一致（最低需 <= 進場價 × (1 - 滑價) 才算成交）。
     - ref_open：第一個有效交易日的開盤價，用來計算「沒成交的機會成本」（若當天開盤就買，到期時的報酬）。
@@ -551,8 +573,9 @@ def _settle_shadow(led, d, log):
         if not k:
             continue
         s_.setdefault("ref_open", k["open"])
-        if "idx_ref" not in s_:  # 第一個有效交易日的加權收盤，用來算對大盤超額（2026-12-04 新增）
-            s_["idx_ref"] = _ix(d)
+        if "idx_ref" not in s_:  # 第一個有效交易日的加權「開盤」，與 ref_open（個股開盤）對齊（12/11 修正）
+            s_["idx_ref"] = _ixo(d) or _ix(d)
+            s_["idx_ref_date"] = d
         expiring = bool(s_.get("expire")) and d >= s_["expire"]
         if s_["status"] == "WAIT":
             if locked(k) == "UP" or k["low"] > s_["entry"] * (1 - SLIPPAGE):
@@ -563,7 +586,10 @@ def _settle_shadow(led, d, log):
                         s_["missed_excess"] = round(s_["missed_ret"] - (ix1 / ix0 - 1), 4)
                     log.append(f"影子 {s_['code']} [{s_['strategy']}] 到期未成交，若開盤買進報酬 {s_['missed_ret']:+.2%}")
                 continue
-            s_.update(status="OPEN", fill=min(k["open"], s_["entry"]), filled=d, idx_fill=_ix(d))
+            # 12/11 修正：開盤成交時用加權開盤對齊；盤中以限價成交時用收盤近似
+            fill_px = min(k["open"], s_["entry"])
+            s_.update(status="OPEN", fill=fill_px, filled=d,
+                      idx_fill=(_ixo(d) or _ix(d)) if abs(fill_px - k["open"]) < 1e-6 * k["open"] + 1e-9 else _ix(d))
         if s_["status"] == "OPEN":
             if k["low"] <= s_["stop"]:
                 s_.update(status="LOSS", exit=s_["stop"], closed=d)
