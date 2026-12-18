@@ -591,15 +591,22 @@ def _settle_shadow(led, d, log):
             s_.update(status="OPEN", fill=fill_px, filled=d,
                       idx_fill=(_ixo(d) or _ix(d)) if abs(fill_px - k["open"]) < 1e-6 * k["open"] + 1e-9 else _ix(d))
         if s_["status"] == "OPEN":
+            ix_exit = None
             if k["low"] <= s_["stop"]:
-                s_.update(status="LOSS", exit=s_["stop"], closed=d)
+                # 12/18 修正：開盤就跳空跌破停損 → 以開盤價出場、對應加權開盤（原本以停損價出場偏樂觀）
+                if k["open"] <= s_["stop"] and d != s_["filled"]:
+                    s_.update(status="LOSS", exit=k["open"], closed=d); ix_exit = _ixo(d)
+                else:
+                    s_.update(status="LOSS", exit=s_["stop"], closed=d)  # 盤中觸及：加權以收盤近似（已知限制）
             elif k["high"] >= s_["target"] and d != s_["filled"]:
-                s_.update(status="WIN", exit=s_["target"], closed=d)
+                s_.update(status="WIN", exit=max(k["open"], s_["target"]), closed=d)
+                if k["open"] >= s_["target"]:
+                    ix_exit = _ixo(d)
             elif expiring:
                 s_.update(status="EXPIRED", exit=k["close"], closed=d)
             if s_["status"] in ("WIN", "LOSS") or (s_["status"] == "EXPIRED" and "exit" in s_):
                 s_["r"] = round((s_["exit"] - s_["fill"]) / (s_["fill"] - s_["stop"]), 2)
-                ix0, ix1 = s_.get("idx_fill"), _ix(d)
+                ix0, ix1 = s_.get("idx_fill"), (ix_exit or _ix(d))
                 if ix0 and ix1:  # 扣來回成本後對加權的超額
                     s_["excess"] = round(s_["exit"] / s_["fill"] - 1 - (ix1 / ix0 - 1) - 0.00585, 4)
                 log.append(f"影子 {s_['code']} [{s_['strategy']}] {s_['status']} R={s_['r']}")
