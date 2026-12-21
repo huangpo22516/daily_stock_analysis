@@ -15,7 +15,7 @@
       "invalid": "收盤跌破 20 日線且外資 5 日淨賣（Regime 降回 Risk-off），或加權跌破 38,195",
       "prob": null,
       "init_stop": null,
-      "last_close": 202.55
+      "last_close": 209.8
     }
   },
   "orders": [
@@ -378,6 +378,14 @@
       "equity": 97911,
       "taiex": 38437.38,
       "bench_adj": 0.983798
+    },
+    {
+      "date": "2026-12-21",
+      "cash": 77251,
+      "market_value": 21400,
+      "equity": 98651,
+      "taiex": 39520.69,
+      "bench_adj": 0.989649
     }
   ],
   "next_id": 12,
@@ -663,14 +671,18 @@
       "strategy": "量化前三",
       "note": "20261208 量化前三機械影子（score 89.2）；prob 取 p0，不做主觀判斷",
       "prob": 0.37,
-      "status": "OPEN",
+      "status": "WIN",
       "expire": "2027-01-06",
       "ref_open": 668.0,
       "idx_ref": 38756.66,
       "fill": 668.0,
       "filled": "2026-12-09",
       "idx_fill": 38756.66,
-      "idx_ref_date": "2026-12-09"
+      "idx_ref_date": "2026-12-09",
+      "exit": 832.0,
+      "closed": "2026-12-21",
+      "r": 1.48,
+      "excess": 0.2365
     },
     {
       "date": "2026-12-16",
@@ -717,8 +729,38 @@
       "strategy": "量化前三",
       "note": "20261218 量化前三機械影子（score 82.6）；prob 取 p0，不做主觀判斷",
       "prob": 0.44,
+      "status": "OPEN",
+      "expire": "2027-01-18",
+      "ref_open": 193.5,
+      "idx_ref": 38879.71,
+      "idx_ref_date": "2026-12-21",
+      "fill": 193.5,
+      "filled": "2026-12-21",
+      "idx_fill": 38879.71
+    },
+    {
+      "date": "2026-12-22",
+      "code": "2548",
+      "entry": 110.0,
+      "stop": 95.5,
+      "target": 134.0,
+      "strategy": "量化前三",
+      "note": "20261221 量化前三機械影子（score 83.8）；prob 取 p0，不做主觀判斷",
+      "prob": 0.3,
       "status": "WAIT",
-      "expire": "2027-01-18"
+      "expire": "2027-01-19"
+    },
+    {
+      "date": "2026-12-22",
+      "code": "2395",
+      "entry": 879.0,
+      "stop": 648.0,
+      "target": 1065.0,
+      "strategy": "量化前三",
+      "note": "20261221 量化前三機械影子（score 82.3）；prob 取 p0，不做主觀判斷",
+      "prob": 0.49,
+      "status": "WAIT",
+      "expire": "2027-01-19"
     }
   ]
 }
