@@ -37,6 +37,10 @@ def main():
             print(f"略過 {r.code}（已有未結束的量化前三影子）")
             continue
         entry, stop, tgt = tick_round(r.close * 1.03), tick_round(r.stop), tick_round(r.close * 1.25)  # 目標放寬到 +25%：實質是 20 日持有、只用停損保護，量的是期間超額
+        # 12/23 修正：篩選的停損以「拉回進場區」為基準；股價遠離進場區時（例如 20 日 +43%），停損會掉到 -30%，
+        # 但機械影子是以收盤附近進場，所以停損改以收盤為基準、套用篩選本身的 -9% 下限。
+        if stop < r.close * 0.85:
+            stop = tick_round(r.close * 0.91)
         if not (stop < r.close < tgt):
             print(f"略過 {r.code}（停損／目標不合理）")
             continue
